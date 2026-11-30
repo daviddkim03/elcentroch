@@ -64,7 +64,8 @@ begin
     update public.site_draft set content = content - p_key where id;
     return;
   end if;
-  if jsonb_typeof(p_value) <> 'object' or p_value = '{}'
+  if jsonb_typeof(p_value) <> 'object' then raise exception 'bad value' using errcode = '23514'; end if;
+  if p_value = '{}'
      or exists (select 1 from jsonb_each(p_value) e
         where e.key not in ('ko', 'en', 'all', 'url', 'stale')
           or jsonb_typeof(e.value) <> 'string' or length(e.value #>> '{}') > 5000)

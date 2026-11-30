@@ -97,6 +97,7 @@ function TextFields({ item, draft, change, lang, setLang }: { item: Item; draft:
           <Label htmlFor={id + l}>{shared ? t("한국어 · English 공통", "Same in 한국어 and English") : l === "ko" ? "한국어" : "English"}</Label>
           <Textarea
             id={id + l}
+            maxLength={5000}
             lang={shared ? undefined : l}
             value={values[l]}
             onChange={(e) => type(l, e.target.value)}
