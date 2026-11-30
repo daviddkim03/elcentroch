@@ -95,6 +95,7 @@ await up(`http://127.0.0.1:${REST}/`);
 const anon = jwt("anon");
 const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*", "access-control-expose-headers": "*" };
 const files = new Map();
+const types = { html: "text/html", js: "text/javascript", css: "text/css", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", svg: "image/svg+xml", woff2: "font/woff2", txt: "text/plain", ico: "image/x-icon" };
 http.createServer((req, res) => {
   if (req.method === "OPTIONS") return res.writeHead(204, { ...cors, "access-control-allow-headers": req.headers["access-control-request-headers"] ?? "*" }).end();
   const chunks = [];
@@ -104,6 +105,15 @@ http.createServer((req, res) => {
       if (req.url === "/health") return json({ ok: true });
       if (req.url.startsWith("/test/superadmin")) {
         await sql.query("select private.make_superadmin($1, $2)", [new URL(req.url, "http://x").searchParams.get("email"), "김요셉"]);
+        return json({});
+      }
+      if (req.url.startsWith("/test/role")) {
+        const q = new URL(req.url, "http://x").searchParams;
+        await sql.query(
+          `insert into public.members (user_id, name_ko, email, status, role)
+           select id, $2, email, 'active', $3::public.member_role from auth.users where email = $1`,
+          [q.get("email"), q.get("name"), q.get("role")]
+        );
         return json({});
       }
       if (req.url.startsWith("/test/link")) {
@@ -123,8 +133,20 @@ http.createServer((req, res) => {
         const b = files.get(req.url.split("/raw/")[1]);
         return b ? res.writeHead(200, { ...cors, "content-type": "text/plain" }).end("file") : json({}, 404);
       }
+      if (req.url.startsWith("/storage/v1/object/public/")) {
+        const key = req.url.split("/public/")[1];
+        const b = files.get(key);
+        return b ? res.writeHead(200, { ...cors, "content-type": types[key.split(".").pop()] }).end(b) : json({}, 404);
+      }
       if (req.url.startsWith("/storage/v1/object/")) {
-        files.set(req.url.split("/object/")[1], Buffer.concat(chunks));
+        // The browser sends a form with the file in it.
+        let body = Buffer.concat(chunks);
+        if (req.headers["content-type"]?.startsWith("multipart/")) {
+          const form = await new Response(body, { headers: { "content-type": req.headers["content-type"] } }).formData();
+          const file = [...form.values()].find((v) => typeof v !== "string");
+          body = Buffer.from(await file.arrayBuffer());
+        }
+        files.set(req.url.split("/object/")[1], body);
         return json({ Key: "ok", Id: "1" });
       }
       const [prefix, port] = req.url.startsWith("/verify") ? ["", AUTH] : req.url.startsWith("/auth/v1") ? ["/auth/v1", AUTH] : ["/rest/v1", REST];
@@ -143,7 +165,6 @@ http.createServer((req, res) => {
 }).listen(API, "127.0.0.1");
 
 // Serve the static export the way GitHub Pages does.
-const types = { html: "text/html", js: "text/javascript", css: "text/css", jpg: "image/jpeg", woff2: "font/woff2", txt: "text/plain", ico: "image/x-icon" };
 http.createServer((req, res) => {
   const path = decodeURIComponent(new URL(req.url, "http://x").pathname);
   const root = join(here, "../out");

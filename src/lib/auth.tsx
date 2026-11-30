@@ -13,6 +13,8 @@ type Auth = {
   active: boolean;
   isStaff: boolean;
   isSuper: boolean;
+  /** May change the public site's words and pictures: super admins and pastors. */
+  canEdit: boolean;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -68,6 +70,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         active,
         isStaff: active && member.role !== "member",
         isSuper: active && member.role === "superadmin",
+        canEdit: active && (member.role === "superadmin" || member.role === "pastor"),
         refresh,
         signOut: async () => {
           await supabase?.auth.signOut();

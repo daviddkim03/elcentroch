@@ -1,17 +1,21 @@
 "use client";
 
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { useAuth } from "@/lib/auth";
+import { E, EImg, useContent } from "@/lib/content";
 import { useLang } from "@/lib/i18n";
-import type { HeroSlide } from "@/lib/site";
 import { supabase } from "@/lib/supabase";
+import { uploadPicture } from "@/lib/upload-picture";
 import { useHeroSlides } from "@/lib/use-hero-slides";
 
 export function SlideManager() {
   const { t } = useLang();
+  const { canEdit } = useAuth();
+  const { content: published } = useContent();
   const { data: slides = [], refresh } = useHeroSlides();
   const [uploading, setUploading] = useState(false);
   const sb = supabase!;
@@ -22,26 +26,17 @@ export function SlideManager() {
     try {
       let order = slides.length ? Math.max(...slides.map((s) => s.sort_order ?? 0)) + 1 : 0;
       for (const f of Array.from(files)) {
-        const path = `${crypto.randomUUID()}-${f.name.replace(/[^a-zA-Z0-9.]/g, "_")}`;
-        const up = await sb.storage.from("hero").upload(path, f);
-        if (up.error) throw up.error;
-        const { publicUrl } = sb.storage.from("hero").getPublicUrl(path).data;
+        const publicUrl = await uploadPicture(f, "hero");
         const ins = await sb.from("hero_slides").insert({ image_url: publicUrl, sort_order: order++ });
         if (ins.error) throw ins.error;
       }
       toast.success(t("업로드 완료", "Uploaded"));
       refresh();
-    } catch (e) {
-      toast.error((e as Error).message);
+    } catch {
+      toast.error(t("올리지 못했습니다. JPG나 PNG 사진인지 확인해 주세요.", "Could not upload. Check that it is a JPG or PNG."));
     } finally {
       setUploading(false);
     }
-  };
-
-  const update = async (id: string, patch: Partial<HeroSlide>) => {
-    const { error } = await sb.from("hero_slides").update(patch).eq("id", id);
-    if (error) toast.error(error.message);
-    else refresh();
   };
 
   const remove = async (id: string) => {
@@ -60,12 +55,15 @@ export function SlideManager() {
     refresh();
   };
 
+  if (!canEdit) return <p className="text-muted-foreground">{t("목사님과 최고 관리자만 바꿀 수 있습니다.", "Only pastors and super admins can change this.")}</p>;
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">{t("메인 슬라이드", "Home slides")}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t("슬라이드가 없으면 기본 이미지가 표시됩니다.", "With no slides, the built-in images are shown.")}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t("슬라이드가 없으면 기본 이미지가 표시됩니다.", "With no slides, the built-in images are shown.")}{" "}
+            <Link href="/admin/edit" className="underline underline-offset-2">{t("글과 사진은 사이트 편집에서 바꿉니다.", "Change their words and pictures in Edit site.")}</Link>
+          </p>
         </div>
         <label className="cursor-pointer">
           <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="peer sr-only" onChange={(e) => upload(e.target.files)} />
@@ -76,14 +74,16 @@ export function SlideManager() {
       </div>
       <div className="mt-8 space-y-4">
         {slides.map((s, i) => (
-          <div key={s.id} className="grid gap-4 border bg-card p-4 md:grid-cols-[200px_1fr_auto]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={s.image_url} alt="" className="aspect-video w-full object-cover" />
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Input defaultValue={s.title_ko ?? ""} placeholder="제목 (한국어)" onBlur={(e) => update(s.id, { title_ko: e.target.value || null })} />
-              <Input defaultValue={s.title_en ?? ""} placeholder="Title (English)" onBlur={(e) => update(s.id, { title_en: e.target.value || null })} />
-              <Input defaultValue={s.subtitle_ko ?? ""} placeholder="부제목 (한국어)" onBlur={(e) => update(s.id, { subtitle_ko: e.target.value || null })} />
-              <Input defaultValue={s.subtitle_en ?? ""} placeholder="Subtitle (English)" onBlur={(e) => update(s.id, { subtitle_en: e.target.value || null })} />
+          <div key={s.id} className="grid gap-4 border bg-card p-4 md:grid-cols-[200px_minmax(0,1fr)_auto]">
+            <EImg k={`slide.${s.id}.image`} base={s.image_url} className="aspect-video w-full object-cover" />
+            <div className="min-w-0 self-center">
+              {!s.title_ko && !published[`slide.${s.id}.title`] && <p className="text-muted-foreground">{t("제목 없음", "No title")}</p>}
+              <p className="truncate font-medium">
+                <E k={`slide.${s.id}.title`} base={[s.title_ko ?? "", s.title_en ?? s.title_ko ?? ""]} />
+              </p>
+              <p className="truncate text-sm text-muted-foreground">
+                <E k={`slide.${s.id}.subtitle`} base={[s.subtitle_ko ?? "", s.subtitle_en ?? s.subtitle_ko ?? ""]} />
+              </p>
             </div>
             <div className="flex gap-1 md:flex-col">
               <Button size="icon" variant="outline" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up">

@@ -2,7 +2,7 @@
 
 import {
   Baby, BookOpen, CalendarCheck, CalendarDays, ClipboardList, Command as CommandIcon, HandCoins, Images, LayoutDashboard,
-  Menu, Newspaper, ScrollText, ShieldCheck, UserPlus, Users, UsersRound, X,
+  Menu, Newspaper, PencilRuler, ScrollText, ShieldCheck, UserPlus, Users, UsersRound, X,
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 
 const links = [
   { to: "/admin", icon: LayoutDashboard, ko: "대시보드", en: "Dashboard" },
+  { to: "/admin/edit", icon: PencilRuler, ko: "사이트 편집", en: "Edit site", editorOnly: true },
   { to: "/admin/members", icon: Users, ko: "교인", en: "Members" },
   { to: "/admin/groups", icon: UsersRound, ko: "소그룹과 가정", en: "Groups & households" },
   { to: "/admin/attendance", icon: CalendarCheck, ko: "출석", en: "Attendance" },
@@ -31,19 +32,19 @@ const links = [
   { to: "/admin/serving", icon: ClipboardList, ko: "섬김", en: "Serving" },
   { to: "/admin/children", icon: Baby, ko: "주일학교", en: "Children" },
   { to: "/admin/giving", icon: HandCoins, ko: "헌금", en: "Giving" },
-  { to: "/admin/slides", icon: Images, ko: "메인 슬라이드", en: "Home slides" },
+  { to: "/admin/slides", icon: Images, ko: "메인 슬라이드", en: "Home slides", editorOnly: true },
   { to: "/admin/access", icon: ShieldCheck, ko: "권한", en: "Access", superOnly: true },
   { to: "/admin/log", icon: ScrollText, ko: "접근 기록", en: "Access log", superOnly: true },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { t } = useLang();
-  const { userId, member, isStaff, isSuper, signOut } = useAuth();
+  const { userId, member, isStaff, isSuper, canEdit, signOut } = useAuth();
   const { text } = useContent();
   const [open, setOpen] = useState(false);
   const [command, setCommand] = useState(false);
 
-  const visible = isStaff ? links.filter((l) => !l.superOnly || isSuper) : [];
+  const visible = isStaff ? links.filter((l) => (!l.superOnly || isSuper) && (!l.editorOnly || canEdit)) : [];
 
   let body: React.ReactNode;
   if (userId === null)

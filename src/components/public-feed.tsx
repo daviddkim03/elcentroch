@@ -1,6 +1,6 @@
 "use client";
 
-import { E, useContent } from "@/lib/content";
+import { E, useContent, useHint } from "@/lib/content";
 import { db, useFormat, useQuery } from "@/lib/data";
 import { useLang } from "@/lib/i18n";
 import { portalOn } from "@/lib/supabase";
@@ -12,7 +12,7 @@ import { DataView } from "./data-view";
 // the headings so they can be changed.
 
 function OnlyWithItems() {
-  const { t } = useLang();
+  const t = useHint();
   return <p className="mt-6 text-sm text-muted-foreground">{t("올린 내용이 있을 때만 방문자에게 보입니다.", "Visitors see this section only when something is posted.")}</p>;
 }
 
@@ -87,7 +87,6 @@ export function PublicNews() {
 
 export function SermonArchive() {
   const { t } = useLang();
-  const { text } = useContent();
   const f = useFormat();
   const q = useQuery<Sermon[]>(() => db().from("sermons").select("*").order("preached_on", { ascending: false }).limit(200), [], portalOn);
   if (!portalOn) return null;
@@ -96,7 +95,7 @@ export function SermonArchive() {
       <h2 className="mb-8 text-3xl font-bold">
         <E k="sermons.archive.title" also={[["sermons.archive.empty", ["설교가 없을 때 보이는 글", "Shown while there are no sermons"]]]} />
       </h2>
-      <DataView query={q} empty={text("sermons.archive.empty")}>
+      <DataView query={q} empty={<E k="sermons.archive.empty" />}>
         {(d) => (
           <ul className="divide-y border-y">
             {d.map((s) => {

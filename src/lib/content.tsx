@@ -16,11 +16,18 @@ type Ctx = {
   /** Inside the editor with editing on: things can be clicked to change them. */
   editing: boolean;
   selected: string | null;
+  /** The language of the editor's own hints on the page. */
+  ui: Lang;
 };
 
-const ContentContext = createContext<Ctx>({ content: {}, inEditor: false, editing: false, selected: null });
+const outside = { inEditor: false, editing: false, selected: null, ui: "ko" as Lang };
+const ContentContext = createContext<Ctx>({ content: {}, ...outside });
 
 const CACHE = "site-content";
+const PUBLISHED = "site-published";
+
+/** Tells this tab that what is live has changed. */
+export const refreshContent = () => window.dispatchEvent(new Event(PUBLISHED));
 
 /**
  * The words and pictures to show. Pages are pre-rendered with what was published at build time;
@@ -28,7 +35,7 @@ const CACHE = "site-content";
  * Inside the editor the draft comes from the editor instead.
  */
 export function ContentProvider({ initial, children }: { initial: Content; children: React.ReactNode }) {
-  const [state, setState] = useState<Ctx>({ content: initial, inEditor: false, editing: false, selected: null });
+  const [state, setState] = useState<Ctx>({ content: initial, ...outside });
 
   useEffect(() => {
     if (inEditorFrame()) return;
@@ -36,13 +43,17 @@ export function ContentProvider({ initial, children }: { initial: Content; child
       const saved = localStorage.getItem(CACHE);
       if (saved) setState((s) => ({ ...s, content: JSON.parse(saved) }));
     } catch {}
-    supabase?.rpc("site_content").then(({ data, error }) => {
-      if (error || !data) return;
-      setState((s) => ({ ...s, content: data as Content }));
-      try {
-        localStorage.setItem(CACHE, JSON.stringify(data));
-      } catch {}
-    });
+    const load = () =>
+      supabase?.rpc("site_content").then(({ data, error }) => {
+        if (error || !data) return;
+        setState((s) => ({ ...s, content: data as Content }));
+        try {
+          localStorage.setItem(CACHE, JSON.stringify(data));
+        } catch {}
+      });
+    load();
+    window.addEventListener(PUBLISHED, load);
+    return () => window.removeEventListener(PUBLISHED, load);
   }, []);
 
   return (
@@ -57,13 +68,14 @@ const post = (message: FromFrame) => window.parent.postMessage(message, window.l
 
 /** The page's side of the editor: takes the draft, reports clicks, and keeps clicks from leaving. */
 function EditorBridge({ state, setState }: { state: Ctx; setState: React.Dispatch<React.SetStateAction<Ctx>> }) {
-  const { lang, setLang, t } = useLang();
+  const { lang, setLang } = useLang();
   const router = useRouter();
   const pathname = usePathname();
   const parentLang = useRef<Lang | null>(null);
   const clicked = useRef<Element | null>(null);
-  const live = useRef({ editing: false, t, setLang, router });
-  live.current = { editing: state.editing, t, setLang, router };
+  const hint = useCallback((ko: string, en: string) => (state.ui === "ko" ? ko : en), [state.ui]);
+  const live = useRef({ editing: false, hint, setLang, router });
+  live.current = { editing: state.editing, hint, setLang, router };
 
   useEffect(() => {
     if (!inEditorFrame()) return;
@@ -74,7 +86,7 @@ function EditorBridge({ state, setState }: { state: Ctx; setState: React.Dispatc
       if (m.type === "editor:state") {
         parentLang.current = m.lang;
         live.current.setLang(m.lang);
-        setState({ content: m.content, inEditor: true, editing: m.editing, selected: m.selected });
+        setState({ content: m.content, inEditor: true, editing: m.editing, selected: m.selected, ui: m.ui });
       }
       if (m.type === "editor:go") live.current.router.push(m.path);
     };
@@ -106,7 +118,7 @@ function EditorBridge({ state, setState }: { state: Ctx; setState: React.Dispatc
         const inside = url.origin === window.location.origin;
         if (inside && /\/(admin|my|login)(\/|$)/.test(url.pathname)) {
           stop();
-          toast(live.current.t("미리보기에서는 열 수 없습니다.", "This does not open in the preview."));
+          toast(live.current.hint("미리보기에서는 열 수 없습니다.", "This does not open in the preview."));
         } else if (!inside && /^https?:/.test(url.protocol)) link.target = "_blank";
       }
     };
@@ -115,7 +127,7 @@ function EditorBridge({ state, setState }: { state: Ctx; setState: React.Dispatc
     const onSubmit = (e: Event) => {
       e.preventDefault();
       e.stopPropagation();
-      if (!live.current.editing) toast(live.current.t("미리보기에서는 보내지 않습니다.", "Nothing is sent from the preview."));
+      if (!live.current.editing) toast(live.current.hint("미리보기에서는 보내지 않습니다.", "Nothing is sent from the preview."));
     };
 
     const onKey = (e: KeyboardEvent) => {
@@ -176,10 +188,16 @@ export function useContent() {
   return { ...ctx, text };
 }
 
+/** The editor's own words on the page, in the language of the person editing. */
+export function useHint() {
+  const { ui } = useContext(ContentContext);
+  return useCallback((ko: string, en: string) => (ui === "ko" ? ko : en), [ui]);
+}
+
 /** Marks an element as editable; empty outside edit mode. */
 function useEditAttrs(items: Item[]) {
   const { editing, selected, content } = useContext(ContentContext);
-  const { t } = useLang();
+  const t = useHint();
   if (!editing) return {};
   const { key, image } = items[0];
   return {
@@ -203,6 +221,7 @@ type TextProps = {
 export function E({ k, base: given, lang: forced, also }: TextProps) {
   const { content, editing } = useContext(ContentContext);
   const { lang } = useLang();
+  const hint = useHint();
   const base: Base = given ?? texts[k as TextKey];
   const value = textValue(content[k], base, forced ?? lang);
   const attrs = useEditAttrs([{ key: k, base }, ...(also ?? []).map(([key, note]) => ({ key, base: texts[key], note }))]);
@@ -210,7 +229,7 @@ export function E({ k, base: given, lang: forced, also }: TextProps) {
   if (!editing) return lines ? <span className={lines}>{value}</span> : <>{value}</>;
   return (
     <span {...attrs} className={lines}>
-      {value || <span className="opacity-50">{lang === "ko" ? "+ 글 넣기" : "+ Add text"}</span>}
+      {value || <span className="opacity-50">{hint("+ 글 넣기", "+ Add text")}</span>}
     </span>
   );
 }
@@ -235,7 +254,7 @@ export function EImg({ k, base, alt = "", ...props }: PictureProps & Omit<React.
 /** The "change picture" button, for pictures that have other things lying on top of them. */
 export function EditPicture({ k, base, className }: PictureProps & { className: string }) {
   const { editing } = useContext(ContentContext);
-  const { t } = useLang();
+  const t = useHint();
   const { builtIn } = usePicture({ k, base });
   const attrs = useEditAttrs([{ key: k, image: builtIn }]);
   if (!editing) return null;

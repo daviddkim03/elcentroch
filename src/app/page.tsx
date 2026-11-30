@@ -7,7 +7,7 @@ import { HeroSlider } from "@/components/hero-slider";
 import { MapFrame } from "@/components/map-frame";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { E, EImg } from "@/lib/content";
+import { E, EditPicture, EImg } from "@/lib/content";
 import { pageMetadata } from "@/lib/metadata";
 import { youtube } from "@/lib/site";
 
@@ -86,6 +86,7 @@ export default function Home() {
             height={1088}
             className="aspect-[4/5] w-full object-cover shadow-2xl"
           />
+          <EditPicture k="home.welcome.image" className="top-4 right-4" />
           <div className="absolute -bottom-8 -left-8 hidden bg-gold p-8 text-accent-foreground md:block">
             <p className="font-serif text-4xl font-bold">
               <E k="home.badge.time" />

@@ -66,18 +66,34 @@ themselves. For emails to the pastor (new request) and member (approved): deploy
 `RESEND_API_KEY`, `MAIL_FROM`, `PASTOR_EMAIL` and `SITE_URL`, and add a Database Webhook on
 `members` (insert, update) to it with header `x-webhook-secret`.
 
-| | Super admin | Pastor, Admin | Group leader | Member | Pending |
-|---|---|---|---|---|---|
-| Approve people, set roles, access log | yes | | | | |
-| Care notes | yes (logged) | | | | |
-| Members, attendance, content, check-in, giving | yes | yes | | | |
-| Own group's posts and phone numbers | if in it | if in it | yes | posts only | |
-| News, prayer, events, serving, directory | yes | yes | yes | yes | |
+| | Super admin | Pastor | Admin | Group leader | Member | Pending |
+|---|---|---|---|---|---|---|
+| Approve people, set roles, access log | yes | | | | | |
+| Edit site, home slides | yes | yes | | | | |
+| Care notes | yes (logged) | | | | | |
+| Members, attendance, news and sermons, check-in, giving | yes | yes | yes | | | |
+| Own group's posts and phone numbers | if in it | if in it | if in it | yes | posts only | |
+| News, prayer, events, serving, directory | yes | yes | yes | yes | yes | |
 
 A group leader is whoever is set as that group's leader; it is not a separate role. The rules live
 in the database (row-level security), so they hold no matter what the browser sends. `npm test`
 attacks them as each kind of user. `npm run e2e` drives the whole
 portal in a browser against a local Postgres, Supabase Auth and PostgREST (Linux x64, no Docker).
+
+## Edit site
+
+Pastors and super admins change the public pages' words and pictures under Admin > Edit site.
+Changes are saved as a draft; Publish makes them live without a deploy, and every publish is kept
+and can be restored. Admin > Home slides only adds, removes and orders slides.
+
+- Every public word and picture is listed in `src/lib/content-defaults.ts`. Show them with `E`,
+  `EImg` and friends from `src/lib/content.tsx` so they stay editable; a browser test fails on
+  wording that is not. Changing a default only affects what the pastor has not changed, and a
+  renamed key loses the pastor's text.
+- The database keeps only the changes (`site_draft`, `site_versions`; pictures in the `site`
+  bucket, never deleted). A build reads what is published so pages arrive up to date, and the
+  browser then loads the latest.
+- After pulling a new migration, apply it with `npx supabase db push`.
 
 ## Structure
 
@@ -87,8 +103,9 @@ portal in a browser against a local Postgres, Supabase Auth and PostgREST (Linux
 - `supabase/`: database migration, email function, tests; `e2e/`: browser tests
 - `src/app/not-found.tsx`, `src/app/error.tsx`: 404 and error pages
 - `src/components/`: header, footer, hero slider, page shell, shadcn `ui/` primitives
-- `src/lib/site.ts`: church info, map and YouTube links, navigation, built-in hero slides
-- `src/lib/i18n.tsx`: 한국어 / EN toggle (`t(ko, en)` in client components, `<T ko en />` elsewhere)
+- `src/lib/content-defaults.ts`: every word and picture of the public pages, including church info
+- `src/lib/site.ts`: YouTube links, navigation, built-in hero slides
+- `src/lib/i18n.tsx`: 한국어 / EN toggle (`t(ko, en)` for wording in the member and admin areas)
 - `src/lib/metadata.ts`: per-page title, description and social preview tags
 - `src/lib/base-path.ts`: `withBasePath()` for URLs to files in `public/`
 - `.github/workflows/deploy.yml`: builds and publishes to GitHub Pages on every push to `main`

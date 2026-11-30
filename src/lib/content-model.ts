@@ -59,7 +59,8 @@ export const EDITOR_FRAME = "elcentro-site-editor";
 export const inEditorFrame = () => typeof window !== "undefined" && window.name === EDITOR_FRAME && window.parent !== window;
 
 export type ToFrame =
-  | { type: "editor:state"; content: Content; lang: Lang; editing: boolean; selected: string | null }
+  // `lang` is the language the site is shown in; `ui` the one the person editing reads.
+  | { type: "editor:state"; content: Content; lang: Lang; ui: Lang; editing: boolean; selected: string | null }
   | { type: "editor:go"; path: string };
 
 export type FromFrame =
