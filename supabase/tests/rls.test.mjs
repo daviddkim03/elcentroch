@@ -229,19 +229,106 @@ test("absentees: missed the last three services", async () => {
   assert.equal((await as("ben", "select * from absentees()")).length, 0);
 });
 
-test("home slides and files: public sees slides, only staff change them", async () => {
-  await as("admin", "insert into hero_slides(image_url) values ('x')");
+test("home slides and files: public sees slides, only editors change them", async () => {
+  await as("pastor", "insert into hero_slides(image_url) values ('x')");
   assert.equal((await as("anon", "select * from hero_slides")).length, 1);
   await denied(as("anon", "insert into hero_slides(image_url) values ('x')"));
-  for (const n of ["ann", "pending"]) {
+  for (const n of ["admin", "ann", "pending"]) {
     await denied(as(n, "insert into hero_slides(image_url) values ('x')"));
+    await as(n, "update hero_slides set image_url='y'");
     await as(n, "delete from hero_slides");
-    for (const b of ["hero", "church-files"]) await denied(as(n, "insert into storage.objects(bucket_id, name) values ($1,'x')", [b]));
+    for (const b of n === "admin" ? ["hero"] : ["hero", "church-files"]) await denied(as(n, "insert into storage.objects(bucket_id, name) values ($1,'x')", [b]));
   }
-  assert.equal((await root("select * from hero_slides")).length, 1);
+  assert.deepEqual(await root("select image_url from hero_slides"), [{ image_url: "x" }]);
   await as("admin", "insert into storage.objects(bucket_id, name) values ('church-files','x')");
   assert.equal((await as("ann", "select * from storage.objects")).length, 1);
   assert.equal((await as("pending", "select * from storage.objects")).length, 0);
+});
+
+const live = async (who = "anon") => (await as(who, "select site_content() c"))[0].c;
+const draft = async () => (await root("select content from site_draft"))[0].content;
+const save = (who, key, value) => as(who, "select save_site_draft($1, $2)", [key, value && JSON.stringify(value)]);
+
+test("site editor: draft stays private until published; versions can be restored", async () => {
+  assert.deepEqual(await live(), {});
+  await save("pastor", "home.intro.title", { ko: "새 제목", stale: "en" });
+  await save("boss", "about.banner", { url: "https://x.test/a.jpg" });
+  assert.deepEqual(await live(), {});
+  assert.equal((await as("pastor", "select content from site_draft"))[0].content["home.intro.title"].ko, "새 제목");
+  await as("pastor", "select publish_site()");
+  await as("pastor", "select publish_site()"); // nothing new: no second version
+  assert.equal((await live())["home.intro.title"].ko, "새 제목");
+  const versions = await as("boss", "select id, published_by from site_versions order by id");
+  assert.deepEqual(versions.map((v) => v.published_by), [null, "pastor"]);
+
+  await save("boss", "about.banner", null);
+  assert.deepEqual(Object.keys(await draft()), ["home.intro.title"]);
+  await as("boss", "select reset_site_draft()"); // discard
+  assert.deepEqual(await draft(), await live());
+
+  await as("boss", "select reset_site_draft($1)", [versions[0].id]); // restore the first
+  assert.deepEqual(await draft(), {});
+  assert.notDeepEqual(await live(), {}, "restoring alone changes nothing visitors see");
+  await as("boss", "select publish_site()");
+  assert.deepEqual(await live(), {});
+  await as("pastor", "select reset_site_draft($1)", [versions[1].id]);
+  await as("pastor", "select publish_site()");
+  assert.equal((await live())["about.banner"].url, "https://x.test/a.jpg");
+  await denied(as("boss", "select reset_site_draft(999)"));
+});
+
+test("site editor: bad values are refused", async () => {
+  for (const [key, value] of [
+    ["Bad Key", { ko: "x" }],
+    ["a", {}],
+    ["a", ["x"]],
+    ["a", { html: "x" }],
+    ["a", { ko: 1 }],
+    ["a", { ko: "x".repeat(5001) }],
+    ["a", { url: "javascript:alert(1)" }],
+    ["a", { ko: "x", stale: "fr" }],
+  ])
+    await denied(save("boss", key, value));
+});
+
+test("site editor: admins, members and visitors can't change or peek at it", async () => {
+  const before = { draft: await draft(), live: await live(), versions: (await root("select * from site_versions")).length };
+  await save("boss", "secret.draft", { ko: "x" });
+  for (const n of ["admin", "ann", "pending", "stranger", "anon"]) {
+    await denied(save(n, "home.intro.title", { ko: "해킹" }));
+    await denied(save(n, "about.banner", null));
+    await denied(as(n, "select publish_site()"));
+    await denied(as(n, "select reset_site_draft()"));
+    for (const t of ["site_draft", "site_versions"]) {
+      if (n === "anon") await denied(as(n, `select * from ${t}`));
+      else assert.equal((await as(n, `select * from ${t}`)).length, 0, `${n} ${t}`);
+    }
+    await denied(as(n, "insert into site_versions(content) values ('{}')"));
+    await denied(as(n, `update site_draft set content='{}'`));
+    await denied(as(n, "delete from site_versions"));
+    for (const b of ["site", "hero"]) await denied(as(n, "insert into storage.objects(bucket_id, name) values ($1,'x')", [b]));
+    assert.deepEqual(await live(n), before.live);
+  }
+  // Even editors only go through the functions.
+  await denied(as("boss", "insert into site_versions(content) values ('{}')"));
+  await denied(as("boss", `update site_draft set content='{}'`));
+  assert.equal((await root("select * from site_versions")).length, before.versions);
+  await save("boss", "secret.draft", null);
+  assert.deepEqual(await draft(), before.draft);
+});
+
+test("site editor: uploaded pictures are never changed or removed", async () => {
+  for (const b of ["site", "hero"]) {
+    await as("pastor", "insert into storage.objects(bucket_id, name) values ($1,'kept')", [b]);
+    for (const n of ["boss", "pastor", "admin"]) {
+      await as(n, "delete from storage.objects where bucket_id=$1", [b]);
+      await as(n, "update storage.objects set name='gone' where bucket_id=$1", [b]);
+    }
+    // Nor can an admin move one of their own files in.
+    await denied(as("admin", "update storage.objects set bucket_id=$1 where bucket_id='church-files'", [b]));
+    assert.ok((await root("select * from storage.objects where bucket_id=$1 and name='kept'", [b])).length);
+    assert.equal((await root("select * from storage.objects where bucket_id=$1 and name='gone'", [b])).length, 0);
+  }
 });
 
 test("visit form: anyone can send, staff read, floods stop", async () => {
