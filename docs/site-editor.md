@@ -21,51 +21,57 @@ The font should probably stay the same as it is. But they should be able to chan
 ## 2. What I want
 
 ### Who can use it
-- The main pastor can open Admin > 사이트 편집 (Edit site). (Which roles exactly: see Open questions.)
-- People without that access never see the editor and can't change site content, even by calling the database directly.
+- Super admins (senior pastor and developer) and anyone with the pastor role can open Admin > 사이트 편집 (Edit site).
+- Admins, members and signed-out visitors never see the editor and can't change site content or upload site pictures, even by calling the database or storage directly.
 
 ### Feels like a website builder (Wix-style)
 - The pastor sees the real pages as visitors see them, with the same fonts, colors and layout, and edits right on the page: click a piece of text, change it, click a picture, replace it.
 - No code, no technical terms, no forms that look like a database. Made for someone who isn't technical.
 - They can move between all the public pages (home, visit, about, worship, ministry, next generation, community, sermons) and the header and footer inside the editor.
+- Only existing text and pictures can be changed. Page layout, sections, pages and menu items stay as they are: no adding, removing, hiding or reordering. This keeps a non-technical user from breaking the site.
 
 ### Text
 - Every word on the public pages can be changed: headings, paragraphs, labels, button text, church info (name, address, phone, pastor's name, service times), navigation labels, footer text.
 - Both the Korean and the English version can be edited.
+- If only one language is changed, the other language keeps showing its current text. The editor gently marks a piece of text whose other-language version hasn't been updated since, so the pastor knows the English (or Korean) may be out of date.
 - The font stays the same as it is now. The editor doesn't offer font changes.
 
 ### Pictures
 - Every picture on the public pages can be replaced by uploading a new one from the pastor's computer or phone.
 - The new picture shows in the same place, at the same size and crop style as the old one.
 
-### Saving and visitors
-- After the pastor saves, visitors see the changes without a developer doing anything (no code change, no push).
-- Until a change is saved, visitors keep seeing the current site.
+### Draft, publish and history
+- Edits save automatically as a draft. Visitors keep seeing the current live site until the pastor publishes.
+- The pastor can preview the whole draft site as visitors will see it, in Korean and English.
+- One Publish button makes all draft changes live. After publishing, visitors see the changes without a developer doing anything (no code change, no push).
+- The pastor can throw away the draft and go back to what is live.
+- Every publish is kept as a version (who, when). The pastor can see the list and restore an earlier version; restoring loads it as a draft to review and publish, so nothing goes live by surprise.
+- Pictures used by any kept version stay available so restoring works.
 
 ## 3. Done when
 
 - Signed in as the main pastor, Admin has an Edit site entry that opens the site in an editor that looks like the real site.
-- Every visible word on every public page, the header and the footer can be changed there, in Korean and English, and the change shows to visitors after saving, without a deploy.
-- Every picture on those pages can be replaced by uploading a file, and the new picture shows to visitors after saving.
+- Every visible word on every public page, the header and the footer can be changed there, in Korean and English, and the change shows to visitors after publishing, without a deploy.
+- Every picture on those pages can be replaced by uploading a file, and the new picture shows to visitors after publishing.
+- Changes stay in draft (visitors see the old site) until Publish; after Publish visitors see them; restoring an earlier version and publishing brings the old text and pictures back.
 - Fonts on the live site are unchanged.
-- A member, a signed-out visitor, and (per the Open questions) other staff roles can't open the editor or change site content, including through the database directly.
+- A super admin and a pastor can use the editor. An admin, a member and a signed-out visitor can't open it or change site content or site pictures, including through the database and storage directly.
 - It works on a 375px phone and a 1280px desktop.
 
 ## Verify
 
 ```bash
 npm test             # database rules, including who may change site content
-npm run e2e          # browser: pastor edits a heading and a picture; visitor sees both; member is refused
+npm run e2e          # browser: pastor edits a heading and a picture; visitor sees old site until publish, new after; restore works; admin and member are refused
 npx tsc --noEmit && npm run lint
 npm run build
 ```
 
-Then, after deploy: sign in at https://daviddkim03.github.io/elcentroch/login/ as a super admin, change one heading and one picture in Edit site, and open the page in a private window to see the change.
+Then, after deploy: sign in at https://daviddkim03.github.io/elcentroch/login/ as a super admin, change one heading and one picture in Edit site, check a private window still shows the old page, publish, and check the private window now shows the change.
 
-## Open questions
+## Decisions
 
-1. Who gets the editor: only super admins (senior pastor and you), or also regular pastors and admins? The note says "the main pastor" and also "if you're given the pastoral role".
-2. Should saving publish right away, or should there be a draft/preview step and a separate "publish" button?
-3. Is it only changing existing text and pictures, or should the pastor also be able to add, remove or reorder sections, pages and menu items like in Wix?
-4. Should there be a way to undo or go back to an earlier version of the site?
-5. If the pastor edits only the Korean text, what should the English site show: the old English text, or the Korean?
+- Access: super admin and pastor. Admin and member can't.
+- Saving: draft, then one Publish button; every publish kept and restorable.
+- Scope: text and pictures only, no structural changes.
+- One language edited: the other keeps its current text, with a hint in the editor.
