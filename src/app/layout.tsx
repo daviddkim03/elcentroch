@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { Toaster } from "@/components/ui/sonner";
 import { withBasePath } from "@/lib/base-path";
 import { AuthProvider } from "@/lib/auth";
+import { ContentProvider } from "@/lib/content";
 import { LangProvider } from "@/lib/i18n";
 import { ogImage } from "@/lib/metadata";
+import { publishedAtBuild } from "@/lib/published";
 // Self-hosted copies of the fonts the original loads from Google Fonts. Google
 // serves Noto Sans KR / Noto Serif KR as variable fonts (one file per unicode
 // slice covers every weight), so the variable packages render identically.
@@ -28,12 +30,15 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", images: [ogImage] },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const published = await publishedAtBuild();
   return (
     <html lang="ko">
       <body>
         <LangProvider>
-          <AuthProvider>{children}</AuthProvider>
+          <ContentProvider initial={published}>
+            <AuthProvider>{children}</AuthProvider>
+          </ContentProvider>
           <Toaster />
         </LangProvider>
       </body>

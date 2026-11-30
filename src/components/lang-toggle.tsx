@@ -1,5 +1,6 @@
 "use client";
 
+import { E } from "@/lib/content";
 import { useLang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +23,7 @@ export function LangToggle({ light }: { light: boolean }) {
             lang === l && "bg-accent text-accent-foreground"
           )}
         >
-          {l === "ko" ? "한국어" : "EN"}
+          <E k={`header.lang-${l}`} />
         </button>
       ))}
     </div>

@@ -74,6 +74,8 @@
   body {
     @apply bg-background text-foreground font-sans;
     word-break: keep-all;
+    /* A long word the pastor types must not push the page sideways. */
+    overflow-wrap: break-word;
   }
   h1,
   h2,
@@ -105,4 +107,37 @@
 @keyframes fadeup {
   0% { opacity: 0; transform: translateY(20px); }
   to { opacity: 1; transform: none; }
+}
+
+/* The site editor's marks on the page (only present while editing). */
+[data-edit] {
+  cursor: pointer;
+  outline: 1px dashed color-mix(in oklab, var(--gold) 80%, transparent);
+  outline-offset: 3px;
+}
+[data-edit]:hover,
+[data-edit]:focus-visible {
+  outline: 2px solid var(--gold);
+}
+[data-edit][data-selected] {
+  outline: 3px solid var(--gold);
+}
+img[data-edit] {
+  outline-offset: -3px;
+}
+/* Gently says the other language may be out of date. */
+[data-stale] {
+  background-image: radial-gradient(circle at calc(100% - 4px) 4px, var(--color-amber-500) 3.5px, transparent 4px);
+}
+.edit-picture {
+  position: absolute;
+  z-index: 20;
+  min-height: 2.75rem;
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--card-foreground);
+  padding: 0 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  box-shadow: var(--shadow-lg);
 }

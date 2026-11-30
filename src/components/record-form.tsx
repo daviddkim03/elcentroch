@@ -17,6 +17,8 @@ export type Field = {
   name: string;
   ko: string;
   en: string;
+  /** Shown as the label instead of `ko` / `en`. */
+  label?: React.ReactNode;
   type?: "text" | "textarea" | "date" | "datetime" | "number" | "money" | "select" | "checkbox" | "email" | "tel" | "youtube" | "file";
   required?: boolean;
   max?: number;
@@ -42,7 +44,7 @@ export function RecordForm({
   fields: Field[];
   values?: object | null;
   onSubmit: (v: Values) => Promise<unknown>;
-  submitLabel?: string;
+  submitLabel?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   const { t } = useLang();
@@ -109,13 +111,13 @@ export function RecordForm({
           return (
             <label key={f.name} className="col-span-2 flex min-h-6 cursor-pointer items-center gap-3 text-sm">
               <input type="checkbox" {...shared} className="size-4 shrink-0 accent-primary" />
-              <span>{t(f.ko, f.en)}</span>
+              <span>{f.label ?? t(f.ko, f.en)}</span>
             </label>
           );
         return (
           <div key={f.name} className={cn("min-w-0 space-y-2", f.half ? "col-span-2 sm:col-span-1" : "col-span-2")}>
             <Label htmlFor={id}>
-              {t(f.ko, f.en)}
+              {f.label ?? t(f.ko, f.en)}
               {f.required && <span className="text-destructive"> *</span>}
             </Label>
             {f.type === "textarea" ? (

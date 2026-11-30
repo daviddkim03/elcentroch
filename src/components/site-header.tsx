@@ -3,8 +3,9 @@
 import { Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
+import { E, ELogo, useContent } from "@/lib/content";
 import { useLang } from "@/lib/i18n";
-import { nav, site } from "@/lib/site";
+import { nav } from "@/lib/site";
 import { portalOn } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { LangToggle } from "./lang-toggle";
@@ -12,8 +13,10 @@ import { LogoMark } from "./logo-mark";
 import { NavLink } from "./nav-link";
 
 export function SiteHeader({ transparent }: { transparent?: boolean }) {
-  const { t } = useLang();
+  const { lang } = useLang();
   const { userId } = useAuth();
+  // The editor shows the header as visitors see it.
+  const signedIn = !useContent().inEditor && !!userId;
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -27,8 +30,8 @@ export function SiteHeader({ transparent }: { transparent?: boolean }) {
   const light = !!transparent && !scrolled && !open;
 
   const account = portalOn && {
-    href: userId ? "/my" : "/login",
-    label: userId ? t("내 교회", "My page") : t("로그인", "Login"),
+    href: signedIn ? "/my" : "/login",
+    label: signedIn ? <E k="header.my" /> : <E k="header.login" also={[["header.my", ["로그인한 교인에게 보이는 글", "Shown to signed-in members"]]]} />,
   };
 
   return (
@@ -42,11 +45,15 @@ export function SiteHeader({ transparent }: { transparent?: boolean }) {
     >
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6">
         <NavLink href="/" className="flex items-center gap-2.5 sm:gap-3">
-          <LogoMark className="size-8 sm:size-9 shrink-0 text-gold" />
+          <ELogo className="size-8 shrink-0 sm:size-9">
+            <LogoMark className="size-8 sm:size-9 shrink-0 text-gold" />
+          </ELogo>
           <span className="flex flex-col leading-tight">
-            <span className="font-serif text-base leading-tight font-bold text-balance sm:text-xl">{t(site.nameKo, site.nameEn)}</span>
+            <span className="font-serif text-base leading-tight font-bold text-balance sm:text-xl">
+              <E k="church.name" />
+            </span>
             <span className={cn("hidden text-[10px] tracking-[0.25em] uppercase sm:block", light ? "opacity-80" : "text-muted-foreground")}>
-              {t(site.nameEn, site.nameKo)}
+              <E k="church.name" lang={lang === "ko" ? "en" : "ko"} />
             </span>
           </span>
         </NavLink>
@@ -58,7 +65,7 @@ export function SiteHeader({ transparent }: { transparent?: boolean }) {
               className="text-[15px] font-medium transition-colors hover:text-gold"
               activeClassName="text-gold"
             >
-              {t(n.ko, n.en)}
+              <E k={n.key} />
             </NavLink>
           ))}
           {account && (
@@ -84,7 +91,7 @@ export function SiteHeader({ transparent }: { transparent?: boolean }) {
               onClick={() => setOpen(false)}
               className="block py-3 text-base font-medium"
             >
-              {t(n.ko, n.en)}
+              <E k={n.key} />
             </NavLink>
           ))}
           {account && (

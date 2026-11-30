@@ -14,8 +14,8 @@ import { NavLink } from "@/components/nav-link";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth";
+import { useContent } from "@/lib/content";
 import { useLang } from "@/lib/i18n";
-import { site } from "@/lib/site";
 import { portalOn } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -39,6 +39,7 @@ const links = [
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { t } = useLang();
   const { userId, member, isStaff, isSuper, signOut } = useAuth();
+  const { text } = useContent();
   const [open, setOpen] = useState(false);
   const [command, setCommand] = useState(false);
 
@@ -75,7 +76,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
         )}
-        <Link href="/" className="truncate font-serif font-bold">{t(site.nameKo, site.nameEn)}</Link>
+        <Link href="/" className="truncate font-serif font-bold">{text("church.name")}</Link>
         <div className="ml-auto flex shrink-0 items-center gap-4 text-sm">
           {isStaff && (
             <button onClick={() => setCommand(true)} className="hidden items-center gap-1 opacity-80 hover:opacity-100 sm:flex">

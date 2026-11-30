@@ -2,17 +2,17 @@
 
 import { useState } from "react";
 import { RecordForm } from "@/components/record-form";
+import { E, useContent } from "@/lib/content";
 import { db, useAct } from "@/lib/data";
-import { useLang } from "@/lib/i18n";
 
 const fields = [
-  { name: "name", ko: "이름", en: "Name", required: true, max: 80 },
-  { name: "contact", ko: "전화 또는 이메일", en: "Phone or email", required: true, max: 200 },
-  { name: "message", ko: "남기실 말씀", en: "Message", type: "textarea" as const, max: 2000 },
-];
+  { name: "name", key: "visit.form.name", required: true, max: 80 },
+  { name: "contact", key: "visit.form.contact", required: true, max: 200 },
+  { name: "message", key: "visit.form.message", type: "textarea", max: 2000 },
+] as const;
 
 export function VisitForm() {
-  const { t } = useLang();
+  const { text } = useContent();
   const act = useAct();
   const [sent, setSent] = useState(false);
   const [trap, setTrap] = useState("");
@@ -20,7 +20,7 @@ export function VisitForm() {
   if (sent)
     return (
       <p role="status" className="border bg-card p-8 text-lg">
-        {t("감사합니다. 곧 연락드리겠습니다.", "Thank you. We will be in touch soon.")}
+        {text("visit.form.sent")}
       </p>
     );
   return (
@@ -28,8 +28,8 @@ export function VisitForm() {
       {/* People never see this field; bots fill it in. */}
       <input className="hidden" tabIndex={-1} autoComplete="off" aria-hidden name="website" value={trap} onChange={(e) => setTrap(e.target.value)} />
       <RecordForm
-        fields={fields}
-        submitLabel={t("보내기", "Send")}
+        fields={fields.map(({ key, ...f }) => ({ ...f, ko: text(key, "ko"), en: text(key, "en"), label: <E k={key} /> }))}
+        submitLabel={<E k="visit.form.send" also={[["visit.form.sent", ["보낸 뒤에 보이는 글", "Shown after sending"]]]} />}
         onSubmit={async (v) => {
           if (trap) return setSent(true);
           const p = db().rpc("submit_visit", { p_name: v.name, p_contact: v.contact, p_message: v.message ?? "" });

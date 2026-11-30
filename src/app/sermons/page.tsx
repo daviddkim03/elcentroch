@@ -1,7 +1,8 @@
 import { PageShell } from "@/components/page-shell";
 import { SermonArchive } from "@/components/public-feed";
+import { E } from "@/lib/content";
 import { pageMetadata } from "@/lib/metadata";
-import { images, site } from "@/lib/site";
+import { youtube } from "@/lib/site";
 
 export const metadata = pageMetadata({
   title: "설교 | 엘센트로 한인교회",
@@ -11,17 +12,17 @@ export const metadata = pageMetadata({
 
 export default function SermonsPage() {
   return (
-    <PageShell titleKo="설교" titleEn="Sermons" eyebrow="Sermons" image={images.hero2}>
+    <PageShell page="sermons">
       <iframe
         title="YouTube"
-        src={site.youtubeLatest}
+        src={youtube.latest}
         className="aspect-video w-full border-0 bg-ink"
         loading="lazy"
         allow="encrypted-media; picture-in-picture; fullscreen"
         referrerPolicy="strict-origin-when-cross-origin"
       />
-      <a href={site.youtubeUrl} target="_blank" rel="noreferrer" className="mt-6 inline-block border-b-2 border-gold pb-1 font-medium">
-        YouTube {site.youtubeHandle}
+      <a href={youtube.url} target="_blank" rel="noreferrer" className="mt-6 inline-block border-b-2 border-gold pb-1 font-medium">
+        <E k="sermons.youtube" /> <E k="church.youtube" />
       </a>
       <SermonArchive />
     </PageShell>

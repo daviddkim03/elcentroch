@@ -6,8 +6,8 @@ import { AccountGate } from "@/components/account-gate";
 import { LangToggle } from "@/components/lang-toggle";
 import { NavLink } from "@/components/nav-link";
 import { useAuth } from "@/lib/auth";
+import { useContent } from "@/lib/content";
 import { useLang } from "@/lib/i18n";
-import { site } from "@/lib/site";
 
 const tabs = [
   { to: "/my", icon: House, ko: "홈", en: "Home" },
@@ -20,12 +20,13 @@ const tabs = [
 export default function MyLayout({ children }: { children: React.ReactNode }) {
   const { t } = useLang();
   const { active, isStaff } = useAuth();
+  const { text } = useContent();
   return (
     <div className="min-h-dvh bg-background text-[17px]">
       <header className="sticky top-0 z-40 border-b bg-background print:hidden">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-3 px-5">
           <Link href="/" className="truncate font-serif font-bold">
-            {t(site.nameKo, site.nameEn)}
+            {text("church.name")}
           </Link>
           <div className="flex shrink-0 items-center gap-4">
             {isStaff && (

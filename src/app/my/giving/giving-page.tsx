@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useAuth } from "@/lib/auth";
 import { db, today, useFormat, useQuery } from "@/lib/data";
+import { useContent } from "@/lib/content";
 import { useLang } from "@/lib/i18n";
-import { site } from "@/lib/site";
 import type { Gift } from "@/lib/types";
 
 export function GivingPage() {
@@ -28,12 +28,13 @@ export function GivingPage() {
         .order("given_on"),
     [year]
   );
+  const { text } = useContent();
   const total = q.data?.reduce((s, g) => s + Math.round(Number(g.amount) * 100), 0) ?? 0;
   return (
     <>
       <div className="hidden print:block">
-        <p className="font-serif text-xl font-bold">{site.nameKo} {site.nameEn}</p>
-        <p>{site.address} · {site.phone}</p>
+        <p className="font-serif text-xl font-bold">{text("church.name", "ko")} {text("church.name", "en")}</p>
+        <p>{text("church.address")} · {text("church.phone")}</p>
         <p className="my-6">{member!.name_ko} {member!.name_en} · {year}</p>
       </div>
       <PageTitle

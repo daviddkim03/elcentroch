@@ -7,12 +7,13 @@ import { LoginPanel, NewPasswordForm } from "@/components/login-panel";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { useAuth } from "@/lib/auth";
+import { useContent } from "@/lib/content";
 import { useLang } from "@/lib/i18n";
-import { site } from "@/lib/site";
 import { openedFromRecoveryLink, portalOn } from "@/lib/supabase";
 
 export function LoginPage() {
   const { t } = useLang();
+  const { text } = useContent();
   const { userId } = useAuth();
   const router = useRouter();
   const [recovering, setRecovering] = useState(false);
@@ -36,7 +37,7 @@ export function LoginPage() {
             <Link href="/" className="underline">
               {t("홈으로", "Home")}
             </Link>{" "}
-            · {site.phone}
+            · {text("church.phone")}
           </p>
         ) : recovering && userId ? (
           <NewPasswordForm onDone={() => setRecovering(false)} />

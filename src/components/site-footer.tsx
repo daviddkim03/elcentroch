@@ -2,8 +2,10 @@
 
 import { MapPin, Phone } from "lucide-react";
 import { useEffect, useState } from "react";
+import { E } from "@/lib/content";
 import { useLang } from "@/lib/i18n";
-import { nav, site } from "@/lib/site";
+import { nav } from "@/lib/site";
+import { PhoneLink } from "./church-links";
 import { NavLink } from "./nav-link";
 
 // The HTML is pre-rendered at build time, so the year baked into it is the build
@@ -15,25 +17,27 @@ function CurrentYear() {
 }
 
 export function SiteFooter() {
-  const { t } = useLang();
+  const other = useLang().lang === "ko" ? "en" : "ko";
   return (
     <footer className="bg-ink text-ink-foreground">
       <div className="mx-auto grid max-w-7xl gap-10 px-6 py-16 md:grid-cols-3">
         <div>
-          <p className="font-serif text-2xl font-bold">{t(site.nameKo, site.nameEn)}</p>
-          <p className="mt-2 text-sm opacity-70">{t(site.nameEn, site.nameKo)}</p>
+          <p className="font-serif text-2xl font-bold"><E k="church.name" /></p>
+          <p className="mt-2 text-sm opacity-70"><E k="church.name" lang={other} /></p>
         </div>
         <div className="space-y-3 text-sm opacity-90">
           <p className="flex gap-2">
             <MapPin className="h-4 w-4 shrink-0 text-gold" />
-            {site.address}
+            <E k="church.address" />
           </p>
           <p className="flex gap-2">
             <Phone className="h-4 w-4 shrink-0 text-gold" />
-            <a href={`tel:${site.phone}`}>{site.phone}</a>
+            <PhoneLink>
+              <E k="church.phone" />
+            </PhoneLink>
           </p>
           <p>
-            {t("담임목사", "Senior Pastor")}: {t(site.pastorKo, site.pastorEn)}
+            <E k="footer.pastor-label" />: <E k="church.pastor" />
           </p>
         </div>
         <div className="space-y-2 text-sm">
@@ -43,15 +47,15 @@ export function SiteFooter() {
               href={n.to}
               className="block opacity-80 hover:text-gold hover:opacity-100"
             >
-              {t(n.ko, n.en)}
+              <E k={n.key} />
             </NavLink>
           ))}
         </div>
       </div>
       <div className="border-t border-ink-foreground/10 py-6 text-center text-xs opacity-60">
-        © <CurrentYear /> {site.nameEn}. All rights reserved. ·{" "}
+        © <CurrentYear /> <E k="church.name" lang="en" />. <E k="footer.rights" /> ·{" "}
         <NavLink href="/admin" className="hover:text-gold">
-          Admin
+          <E k="footer.admin" />
         </NavLink>
       </div>
     </footer>
