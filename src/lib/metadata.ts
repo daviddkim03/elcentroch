@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
-// Social sites need a full address. The site is served from here on GitHub Pages.
-export const ogImage = "https://daviddkim03.github.io/elcentroch/images/social.png";
+// Social sites need a full address.
+export const ogImage = "https://elcentrokch.org/images/social.png";
 
 /**
  * The tags the original sets on each page. A page's `openGraph` / `twitter`

@@ -1,6 +1,6 @@
 project_id = "pubqpyfnsucmkwsraoia"
 
 [auth]
-site_url = "https://daviddkim03.github.io/elcentroch/"
-additional_redirect_urls = ["https://daviddkim03.github.io/elcentroch/**"]
+site_url = "https://elcentrokch.org/"
+additional_redirect_urls = ["https://elcentrokch.org/**", "https://www.elcentrokch.org/**", "https://daviddkim03.github.io/elcentroch/**"]
 minimum_password_length = 8

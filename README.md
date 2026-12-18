@@ -27,7 +27,7 @@ or Firebase Hosting.
 
 ### GitHub Pages
 
-The site is live at https://daviddkim03.github.io/elcentroch/. Every push to `main` builds and
+The site is live at https://elcentrokch.org/. Every push to `main` builds and
 publishes it with `.github/workflows/deploy.yml`; follow a run in the repo's Actions tab. This
 needs Settings > Pages > Source set to "GitHub Actions".
 

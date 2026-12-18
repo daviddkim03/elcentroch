@@ -12,7 +12,7 @@ The font should probably stay the same as it is. But they should be able to chan
 
 ## 1. What exists now
 
-- The church site at https://daviddkim03.github.io/elcentroch/ (Next.js static export on GitHub Pages, every push to `main` deploys). Public pages: home, 처음 오신 분 (`/visit`), 교회소개 (`/about`), 예배와 말씀 (`/worship`), 사역 (`/ministry`), 다음세대 (`/next-generation`), 커뮤니티 (`/community`), 설교 (`/sermons`), plus the header and footer.
+- The church site at https://elcentrokch.org/ (Next.js static export on GitHub Pages, every push to `main` deploys). Public pages: home, 처음 오신 분 (`/visit`), 교회소개 (`/about`), 예배와 말씀 (`/worship`), 사역 (`/ministry`), 다음세대 (`/next-generation`), 커뮤니티 (`/community`), 설교 (`/sermons`), plus the header and footer.
 - Almost all wording on those pages is written in the code: page files under `src/app/`, church info and navigation in `src/lib/site.ts`, header and footer in `src/components/`. Every piece of text has a Korean and an English version (한국어 / EN toggle).
 - Pictures: the home page hero slides can already be changed and uploaded by staff in Admin > 메인 슬라이드 (stored in Supabase). Other pictures (page banners such as the About header photo, `public/images/hero-*.jpg`) are fixed files in the repo. One of them shows another church's sign ("Desert View Community Church").
 - Admin area (`/admin`) with roles: super admin (senior pastor and developer), pastor, admin, member. Content like news, events and sermons is already editable there. Nothing lets anyone change the fixed page text or pictures without a developer.
@@ -67,7 +67,7 @@ npx tsc --noEmit && npm run lint
 npm run build
 ```
 
-Then, after deploy: sign in at https://daviddkim03.github.io/elcentroch/login/ as a super admin, change one heading and one picture in Edit site, check a private window still shows the old page, publish, and check the private window now shows the change.
+Then, after deploy: sign in at https://elcentrokch.org/login/ as a super admin, change one heading and one picture in Edit site, check a private window still shows the old page, publish, and check the private window now shows the change.
 
 ## Decisions
 
