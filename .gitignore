@@ -48,3 +48,4 @@ e2e/.shots
 # supabase cli
 supabase/.temp
 supabase/.branches
+e2e/.shots

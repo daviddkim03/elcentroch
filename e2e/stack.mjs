@@ -21,8 +21,10 @@ function fetchTool(name, url, flag) {
   execFileSync("bash", ["-c", `curl -fsSL "$0" | tar x${flag} -C "$1"`, url, dir]);
   return dir;
 }
-const rest = fetchTool("postgrest", "https://github.com/PostgREST/postgrest/releases/download/v16.6/postgrest-v16.6-linux-static-x86-64.tar.xz", "J");
-const auth = fetchTool("auth", "https://github.com/supabase/auth/releases/download/v2.198.0/auth-v2.198.0-x86.tar.gz", "z");
+// Linux on Intel or ARM (an ARM Mac runs the tests in an arm64 container).
+const arm = process.arch === "arm64";
+const rest = fetchTool(`postgrest-${process.arch}`, `https://github.com/PostgREST/postgrest/releases/download/v16.6/postgrest-v16.6-linux-static-${arm ? "aarch64" : "x86-64"}.tar.xz`, "J");
+const auth = fetchTool(`auth-${process.arch}`, `https://github.com/supabase/auth/releases/download/v2.198.0/auth-v2.198.0-${arm ? "arm64" : "x86"}.tar.gz`, "z");
 
 const pg = new EmbeddedPostgres({
   databaseDir: mkdtempSync(join(tmpdir(), "elcentro-pg-")), user: "postgres", password: "postgres", port: PG, persistent: false, onLog: () => {},
