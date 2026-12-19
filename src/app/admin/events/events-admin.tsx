@@ -22,11 +22,11 @@ export function EventsAdmin() {
         empty={t("첫 행사를 등록해 보세요.", "Add the first event.")}
         fields={[
           { name: "title_ko", ko: "제목", en: "Title (Korean)", required: true },
-          { name: "title_en", ko: "영어 제목", en: "Title (English)" },
+          { name: "title_en", ko: "영어 제목", en: "Title (English)", english: true },
           { name: "starts_at", ko: "시작", en: "Starts", type: "datetime", required: true, half: true },
           { name: "location", ko: "장소", en: "Location", half: true },
           { name: "details_ko", ko: "설명", en: "Details (Korean)", type: "textarea", max: 5000 },
-          { name: "details_en", ko: "영어 설명", en: "Details (English)", type: "textarea", max: 5000 },
+          { name: "details_en", ko: "영어 설명", en: "Details (English)", type: "textarea", max: 5000, english: true },
           { name: "is_public", ko: "홈페이지에 공개", en: "Show on the public site", type: "checkbox", default: true },
           { name: "rsvp", ko: "참석 신청 받기", en: "Take sign-ups", type: "checkbox" },
           { name: "capacity", ko: "정원 (비우면 제한 없음)", en: "Capacity (blank for no limit)", type: "number" },

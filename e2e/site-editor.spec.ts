@@ -1,6 +1,6 @@
 // The site editor, as the pastor uses it and as visitors see the result.
 // Runs after portal.spec.ts in the same stack; makes its own accounts.
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -9,11 +9,16 @@ const shots = process.env.SHOTS;
 const phone = { width: 375, height: 812 };
 const desk = { width: 1280, height: 800 };
 const errors: string[] = [];
+// The browser is shared by both files: close this file's windows when it is done,
+// or the next file's pages can run out of memory and crash.
+const contexts: BrowserContext[] = [];
+test.afterAll(() => Promise.all(contexts.map((c) => c.close())));
 const photo = { name: "새 사진.jpg", mimeType: "image/jpeg", buffer: readFileSync(join(__dirname, "../public/images/hero-2.jpg")) };
 const publicPages = ["/", "/visit", "/about", "/worship", "/ministry", "/next-generation", "/community", "/sermons"];
 
 async function open(browser: Browser, viewport = desk) {
   const ctx = await browser.newContext({ viewport });
+  contexts.push(ctx);
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(`${page.url()} ${e}`));
   await page.route(/google|youtube/, (r) => r.abort());
@@ -244,11 +249,13 @@ test("header, footer, church info, logo and form labels; then throwing a draft a
 });
 
 test("home slides are changed in the editor and wait for Publish", async () => {
-  await pastor.goto("/admin/slides");
-  await pastor.locator('input[type="file"]').setInputFiles(photo);
-  await expect(pastor.getByText("업로드 완료")).toBeVisible();
-  await expect(pastor.getByRole("link", { name: "글과 사진은 사이트 편집에서 바꿉니다." })).toBeVisible();
   await openEditor(pastor);
+  await pastor.getByRole("button", { name: "메인 슬라이드" }).click();
+  await pastor.getByRole("dialog").locator('input[type="file"]').setInputFiles(photo);
+  await expect(pastor.getByText("업로드 완료")).toBeVisible();
+  await expect(pastor.getByRole("dialog").getByRole("listitem")).toHaveCount(1);
+  await shot(pastor, "slides-sheet-desk");
+  await pastor.keyboard.press("Escape");
   const heading = site(pastor).getByRole("heading", { level: 1 });
   await heading.locator("[data-edit]").click();
   await panel(pastor).getByLabel("한국어", { exact: true }).fill("새 슬라이드 제목");
@@ -260,12 +267,13 @@ test("home slides are changed in the editor and wait for Publish", async () => {
   await publish(pastor);
   await visitor.reload();
   await expect(visitor.getByRole("heading", { level: 1, name: "새 슬라이드 제목" })).toBeVisible();
-  await pastor.goto("/admin/slides");
-  await expect(pastor.getByText("새 슬라이드 제목")).toBeVisible();
-  await shot(pastor, "slides-desk");
+  await pastor.getByRole("button", { name: "메인 슬라이드" }).click();
+  await expect(pastor.getByRole("dialog").getByText("새 슬라이드 제목")).toBeVisible();
   pastor.once("dialog", (d) => d.accept());
-  await pastor.getByRole("button", { name: "Delete" }).click();
-  await expect(pastor.getByRole("button", { name: "Delete" })).toHaveCount(0);
+  await pastor.getByRole("dialog").getByRole("button", { name: "삭제" }).click();
+  await expect(pastor.getByRole("dialog").getByRole("listitem")).toHaveCount(0);
+  // The editor's own page shows the change.
+  await expect(site(pastor).getByRole("heading", { level: 1, name: "새 슬라이드 제목" })).toHaveCount(0);
 });
 
 test("a super admin restores an earlier version, then publishes it", async () => {
@@ -321,14 +329,15 @@ test("admins, members and visitors can't open the editor or change the site", as
   const admin = await account(browser, "admin", "admin");
   const member = await account(browser, "member", "member");
   await admin.goto("/admin");
-  await expect(admin.getByRole("heading", { name: "대시보드" })).toBeVisible();
+  await expect(admin.getByRole("heading", { name: "홈" })).toBeVisible();
   for (const name of ["사이트 편집", "메인 슬라이드"]) await expect(admin.getByRole("link", { name })).toHaveCount(0);
   await admin.goto("/admin/edit");
   await expect(admin.getByText("사이트 편집은 목사님과 최고 관리자만 할 수 있습니다.")).toBeVisible();
   await expect(admin.locator("iframe")).toHaveCount(0);
   await shot(admin, "editor-refused-desk");
+  // The old slides address leads to the editor, which refuses them too.
   await admin.goto("/admin/slides");
-  await expect(admin.getByText("목사님과 최고 관리자만 바꿀 수 있습니다.")).toBeVisible();
+  await expect(admin.getByText("사이트 편집은 목사님과 최고 관리자만 할 수 있습니다.")).toBeVisible();
   await member.goto("/admin/edit");
   await expect(member.getByText("관리자 권한이 없습니다")).toBeVisible();
   await visitor.goto("/admin/edit");

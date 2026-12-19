@@ -20,8 +20,8 @@ export function GroupsPage() {
         ascending
         empty={t("아직 소그룹이 없습니다.", "No groups yet.")}
         fields={[
-          { name: "name_ko", ko: "이름", en: "Name", required: true, max: 80, half: true },
-          { name: "name_en", ko: "영어 이름", en: "English name", max: 80, half: true },
+          { name: "name_ko", ko: "이름", en: "Name", required: true, max: 80 },
+          { name: "name_en", ko: "영어 이름", en: "English name", max: 80, english: true },
           { name: "leader_id", ko: "인도자", en: "Leader", type: "select", options: people },
           { name: "meeting", ko: "모임 시간", en: "Meeting time" },
           { name: "location", ko: "장소", en: "Location" },
@@ -66,9 +66,9 @@ export function NewsAdmin() {
         },
         { name: "published_on", ko: "날짜", en: "Date", type: "date", required: true, default: today(), half: true },
         { name: "title_ko", ko: "제목", en: "Title (Korean)", required: true },
-        { name: "title_en", ko: "영어 제목", en: "Title (English)" },
+        { name: "title_en", ko: "영어 제목", en: "Title (English)", english: true },
         { name: "body_ko", ko: "내용", en: "Text (Korean)", type: "textarea", max: 10000 },
-        { name: "body_en", ko: "영어 내용", en: "Text (English)", type: "textarea", max: 10000 },
+        { name: "body_en", ko: "영어 내용", en: "Text (English)", type: "textarea", max: 10000, english: true },
         { name: "file", ko: "파일 (PDF 또는 사진)", en: "File (PDF or image)", type: "file", hint: t("로그인한 교인만 파일을 열 수 있습니다.", "Only signed-in members can open files.") },
         { name: "pinned", ko: "맨 위에 고정", en: "Pin to top", type: "checkbox" },
         { name: "is_public", ko: "홈페이지에도 공개", en: "Also show on the public site", type: "checkbox" },
@@ -105,7 +105,7 @@ export function SermonsAdmin() {
       empty={t("첫 설교를 등록해 보세요.", "Add the first sermon.")}
       fields={[
         { name: "title_ko", ko: "제목", en: "Title (Korean)", required: true },
-        { name: "title_en", ko: "영어 제목", en: "Title (English)" },
+        { name: "title_en", ko: "영어 제목", en: "Title (English)", english: true },
         { name: "preached_on", ko: "날짜", en: "Date", type: "date", required: true, default: today(), half: true },
         { name: "scripture", ko: "본문", en: "Scripture", half: true },
         { name: "preacher", ko: "설교자", en: "Preacher", max: 80 },

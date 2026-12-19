@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowLeft, History, Undo2 } from "lucide-react";
+import { ArrowLeft, History, Images, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Notice } from "@/components/account-gate";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
+import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth";
 import { withBasePath } from "@/lib/base-path";
@@ -17,6 +18,7 @@ import { nav } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { EditPanel } from "./edit-panel";
 import { HistorySheet } from "./history-sheet";
+import { SlideManager } from "./slide-manager";
 import { useDraft } from "./use-draft";
 
 const pages = [
@@ -54,6 +56,7 @@ function Workspace() {
   const [editing, setEditing] = useState(true);
   const [selected, setSelected] = useState<{ items: Item[]; side: "left" | "right"; n: number } | null>(null);
   const [history, setHistory] = useState(false);
+  const [slides, setSlides] = useState(false);
   const [busy, setBusy] = useState(false);
   const [src, setSrc] = useState<string>();
 
@@ -180,7 +183,13 @@ function Workspace() {
           {segment<Lang>(t("보는 언어", "Language shown"), lang, setLang, [["ko", "한국어"], ["en", "EN"]])}
           {segment<boolean>(t("방식", "Mode"), editing, (v) => { setEditing(v); close(); }, [[true, t("편집", "Edit")], [false, t("미리보기", "Preview")]])}
           <p role="status" className="ml-auto hidden truncate text-sm text-muted-foreground lg:block">{status}</p>
-          <Button variant="ghost" className="ml-auto h-10 min-w-10 px-2 lg:ml-0 lg:px-3" aria-label={t("변경 버리기", "Discard changes")} disabled={!changed || busy} onClick={() => onReset()}>
+          {path === "/" && (
+            <Button variant="ghost" className="ml-auto h-10 min-w-10 px-2 lg:ml-0 lg:px-3" aria-label={t("메인 슬라이드", "Home slides")} disabled={busy} onClick={() => { close(); setSlides(true); }}>
+              <Images />
+              <span className="hidden md:inline">{t("슬라이드", "Slides")}</span>
+            </Button>
+          )}
+          <Button variant="ghost" className={cn("h-10 min-w-10 px-2 lg:ml-0 lg:px-3", path !== "/" && "ml-auto")} aria-label={t("변경 버리기", "Discard changes")} disabled={!changed || busy} onClick={() => onReset()}>
             <Undo2 />
             <span className="hidden md:inline">{t("변경 버리기", "Discard")}</span>
           </Button>
@@ -232,6 +241,9 @@ function Workspace() {
         )}
       </div>
       <HistorySheet open={history} onOpenChange={setHistory} onRestore={onReset} />
+      <Sheet open={slides} onOpenChange={setSlides} title={t("메인 슬라이드", "Home slides")}>
+        <SlideManager onChange={() => frame.current?.contentWindow?.location.reload()} />
+      </Sheet>
     </div>
   );
 }

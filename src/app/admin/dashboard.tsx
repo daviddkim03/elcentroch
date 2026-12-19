@@ -15,6 +15,7 @@ type Reminder = { id: string; member_id: string; name: string; kind: string; rem
 export function Dashboard() {
   const { t } = useLang();
   const f = useFormat();
+  const act = useAct();
   const { isSuper } = useAuth();
   const members = useQuery<Member[]>(() => db().from("members").select("*").order("created_at").limit(2000));
   const visits = useQuery<Visit[]>(() => db().from("visits").select("*").eq("handled", false).order("created_at", { ascending: false }).limit(20));
@@ -27,7 +28,7 @@ export function Dashboard() {
 
   return (
     <>
-      <PageTitle title={t("대시보드", "Dashboard")} sub={f.day(today())} />
+      <PageTitle title={t("홈", "Home")} sub={f.day(today())} />
       <Section title={t("승인 대기", "Waiting for approval")}>
         <DataView query={pending} rows={1} empty={t("기다리는 신청이 없습니다.", "No one is waiting.")}>
           {(d) => (
@@ -44,7 +45,32 @@ export function Dashboard() {
           <People q={newcomers} empty={t("새가족이 없습니다.", "No newcomers.")} sub={(m) => m.phone ?? f.stamp(m.created_at)} />
         </Section>
         <Section title={t("방문 문의", "Visitor messages")} href="/admin/visits">
-          <People q={visits} empty={t("새 문의가 없습니다.", "No new messages.")} sub={(v) => v.contact} />
+          <DataView query={visits} rows={1} empty={t("새 문의가 없습니다.", "No new messages.")}>
+            {(d) => (
+              <Card className="divide-y p-0">
+                {d.slice(0, 8).map((v) => (
+                  <div key={v.id} className="flex items-center gap-4 px-5 py-3 text-sm">
+                    <div className="min-w-0 flex-1">
+                      <p className="flex justify-between gap-4">
+                        <span className="font-medium">{v.name}</span>
+                        <span className="truncate text-muted-foreground tabular-nums">{v.contact}</span>
+                      </p>
+                      {v.message && <p className="mt-1 line-clamp-2 break-words text-muted-foreground">{v.message}</p>}
+                    </div>
+                    <Button
+                      variant="outline" size="sm"
+                      onClick={async () => {
+                        if (await act(db().from("visits").update({ handled: true }).eq("id", v.id), "연락했음으로 표시했습니다", "Marked as contacted"))
+                          visits.setData((x) => x?.filter((y) => y.id !== v.id));
+                      }}
+                    >
+                      {t("연락했음", "Contacted")}
+                    </Button>
+                  </div>
+                ))}
+              </Card>
+            )}
+          </DataView>
         </Section>
         <Section title={t("7일 안의 생일", "Birthdays in 7 days")}>
           <People q={birthdays} empty={t("가까운 생일이 없습니다.", "No birthdays this week.")} sub={(m) => f.weekday(`${today().slice(0, 4)}${m.birthday!.slice(4)}`)} />

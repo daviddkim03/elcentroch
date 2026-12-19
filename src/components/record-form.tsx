@@ -1,7 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useId, useMemo } from "react";
+import { Languages } from "lucide-react";
+import { useId, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,8 @@ export type Field = {
   hint?: string;
   half?: boolean;
   default?: unknown;
+  /** The English version of a Korean field: hidden until asked for, unless it has a value. */
+  english?: boolean;
 };
 export type Values = Record<string, unknown>;
 
@@ -81,6 +84,9 @@ export function RecordForm({
     return out;
   }, [fields, values]);
 
+  const hasEnglish = fields.some((f) => f.english);
+  const [english, setEnglish] = useState(() => fields.some((f) => f.english && (values as Values | null | undefined)?.[f.name]));
+
   const { register, handleSubmit, formState } = useForm<Values>({
     resolver: zodResolver(schema) as never,
     defaultValues: defaults,
@@ -104,6 +110,7 @@ export function RecordForm({
   return (
     <form onSubmit={submit} noValidate className="grid grid-cols-2 gap-x-4 gap-y-5">
       {fields.map((f) => {
+        if (f.english && !english) return null;
         const id = base + f.name;
         const err = formState.errors[f.name]?.message as string | undefined;
         const shared = { id, "aria-invalid": !!err, "aria-describedby": err ? id + "e" : undefined, ...register(f.name) };
@@ -157,6 +164,14 @@ export function RecordForm({
           </div>
         );
       })}
+      {hasEnglish && !english && (
+        <div className="col-span-2">
+          <Button type="button" variant="outline" size="sm" onClick={() => setEnglish(true)}>
+            <Languages /> {t("영어로도 쓰기", "Add English")}
+          </Button>
+          <p className="mt-2 text-xs text-muted-foreground">{t("비워 두면 영어 화면에도 한국어로 보입니다.", "Left blank, the English site shows the Korean.")}</p>
+        </div>
+      )}
       <div className="col-span-2 flex flex-wrap items-center gap-3 pt-2">
         <Button className="h-11 md:h-9" disabled={formState.isSubmitting}>{submitLabel ?? t("저장", "Save")}</Button>
         {children}

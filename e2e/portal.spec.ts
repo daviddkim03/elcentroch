@@ -1,12 +1,17 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 const shots = process.env.SHOTS;
 const phone = { width: 375, height: 812 };
 const desk = { width: 1280, height: 800 };
 const errors: string[] = [];
+// The browser is shared by both files: close this file's windows when it is done,
+// or the next file's pages can run out of memory and crash.
+const contexts: BrowserContext[] = [];
+test.afterAll(() => Promise.all(contexts.map((c) => c.close())));
 
 async function open(browser: Browser, viewport = phone) {
   const ctx = await browser.newContext({ viewport });
+  contexts.push(ctx);
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(`${page.url()} ${e}`));
   // No outside sites in tests (maps, YouTube).
@@ -88,6 +93,11 @@ test("members apply and wait; the pastor approves", async ({ browser, request })
     await row.getByRole("button", { name: "승인" }).click();
     await expect(row).toHaveCount(0);
   }
+  // Visitor messages are handled right on the home screen.
+  await pastor.getByRole("button", { name: "연락했음" }).click();
+  await expect(pastor.getByText("새 문의가 없습니다.")).toBeVisible();
+  await pastor.getByRole("link", { name: "모두 보기" }).click();
+  await expect(pastor.getByRole("button", { name: "다시 열기" })).toBeVisible();
   await ann.getByRole("button", { name: "다시 확인" }).click();
   await expect(ann.getByRole("heading", { name: "교인 주소록" })).toBeVisible();
   await ben.getByRole("button", { name: "다시 확인" }).click();
@@ -141,13 +151,23 @@ test("news with a file, sermon and event reach the right people", async ({ brows
   await pastor.getByRole("button", { name: "추가" }).click();
   await pastor.getByLabel("제목 *", { exact: true }).fill("추수감사예배 안내");
   await pastor.getByLabel("내용", { exact: true }).fill("모두 함께해 주세요.");
+  // English is there when wanted, out of the way otherwise.
+  await expect(pastor.getByLabel("영어 제목")).toHaveCount(0);
+  await shot(pastor, "news-form-desk");
+  await pastor.getByRole("button", { name: "영어로도 쓰기" }).click();
+  await pastor.getByLabel("영어 제목").fill("Thanksgiving service");
   await pastor.getByLabel(/^파일/).setInputFiles({ name: "주보 1.pdf", mimeType: "application/pdf", buffer: Buffer.from("x") });
   await pastor.getByLabel("맨 위에 고정").check();
   await save(pastor);
   await expect(pastor.getByText("추수감사예배 안내")).toBeVisible();
   await shot(pastor, "news-admin-desk");
+  await pastor.getByRole("button", { name: "수정" }).click();
+  await expect(pastor.getByLabel("영어 제목")).toHaveValue("Thanksgiving service");
+  await pastor.keyboard.press("Escape");
 
-  await pastor.goto("/admin/sermons");
+  // News, events and sermons are tabs of one Posts section.
+  await pastor.getByRole("navigation", { name: "게시" }).getByRole("link", { name: "설교" }).click();
+  await expect(pastor).toHaveURL(/\/admin\/sermons/);
   await pastor.getByRole("button", { name: "추가" }).click();
   await pastor.getByLabel("제목 *", { exact: true }).fill("은혜의 길");
   await pastor.getByLabel("유튜브 주소").fill("not a link");
@@ -157,7 +177,7 @@ test("news with a file, sermon and event reach the right people", async ({ brows
   await save(pastor);
   await expect(pastor.getByText("은혜의 길")).toBeVisible();
 
-  await pastor.goto("/admin/events");
+  await pastor.getByRole("navigation", { name: "게시" }).getByRole("link", { name: "행사" }).click();
   await pastor.getByRole("button", { name: "추가" }).click();
   await pastor.getByLabel("제목 *", { exact: true }).fill("전교인 식사");
   await pastor.getByLabel("시작").fill("2099-01-03T12:00");
@@ -355,7 +375,14 @@ test("admin role: manages people but can't approve or see care notes", async () 
 
 test("command menu, English, phone menu", async () => {
   await pastor.goto("/admin");
-  await expect(pastor.getByRole("heading", { name: "대시보드" })).toBeVisible();
+  await expect(pastor.getByRole("heading", { name: "홈" })).toBeVisible();
+  // One menu entry per job; the rest are tabs inside them.
+  await expect(pastor.getByRole("navigation", { name: "관리자 메뉴" }).getByRole("link")).toHaveText(["홈", "교인", "게시", "사이트 편집", "헌금", "설정"]);
+  await pastor.getByRole("navigation", { name: "관리자 메뉴" }).getByRole("link", { name: "교인" }).click();
+  await expect(pastor.getByRole("navigation", { name: "교인" }).getByRole("link")).toHaveText(["교인 명단", "소그룹·가정", "출석", "섬김", "주일학교"]);
+  await expect(pastor.getByRole("navigation", { name: "교인" }).getByRole("link", { name: "교인 명단" })).toHaveAttribute("aria-current", "page");
+  await pastor.getByRole("navigation", { name: "관리자 메뉴" }).getByRole("link", { name: "설정" }).click();
+  await expect(pastor.getByRole("heading", { name: "권한" })).toBeVisible();
   await pastor.keyboard.press("Control+k");
   await pastor.getByPlaceholder("어디로 갈까요?").fill("Giving");
   await pastor.keyboard.press("Enter");
@@ -364,7 +391,7 @@ test("command menu, English, phone menu", async () => {
   await ben.getByRole("button", { name: "메뉴" }).click();
   await shot(ben, "admin-menu-phone");
   await ben.getByRole("button", { name: "EN" }).click();
-  await expect(ben.getByRole("link", { name: "Dashboard" })).toBeVisible();
+  await expect(ben.getByRole("link", { name: "Home" })).toBeVisible();
   for (const p of ["/admin", "/admin/members", "/my", "/my/profile", "/my/prayer", "/my/events", "/visit"]) {
     await ben.goto(p);
     await ben.waitForLoadState("networkidle");
